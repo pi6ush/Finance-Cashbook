@@ -1,0 +1,61 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Fund Detail{% endblock %}
+
+{% block content %}
+<style>
+        .badge {
+            font-size: 1em;
+            padding: 0.5em;
+        }
+        .table th, .table td {
+            vertical-align: middle !important;
+        }
+    </style>
+
+<div class="container mt-5">
+    <h2 class="text-center mb-4">📁 Fund Categories Overview</h2>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover text-center">
+            <thead class="thead-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Category</th>
+                    <th>Maximum Limit of  Fund (₹)</th>
+                    <th>Spent (₹)</th>
+                    <th>Remaining (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ category.name }}</td>
+                    <td>₹{{ category.fund_amount }}</td>
+                    <td>₹{{ category.total_expense }}</td>
+                    <td>
+                        {% if category.remaining_fund < 0 %}
+                            <span class="badge badge-danger">Overused (₹{{ category.remaining_fund }})</span>
+                        {% elif category.remaining_fund == 0 %}
+                            <span class="badge badge-warning">Exhausted</span>
+                        {% else %}
+                            <span class="badge badge-success">₹{{ category.remaining_fund }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-muted">No categories found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="{% url 'add_category' %}" class="btn btn-warning">➕ Create New Fund </a>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary ml-2">← Back to Dashboard</a>
+    </div>
+</div>
+{% endblock  %}

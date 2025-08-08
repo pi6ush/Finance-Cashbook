@@ -1,0 +1,69 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Transaction Detail  Record{% endblock %}
+
+{% block content %} 
+    <style>
+        .table th, .table td {
+            vertical-align: middle;
+        }
+        .receipt-link {
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .receipt-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+
+<div class="container mt-5">
+    <h2 class="text-center mb-4">📋 All Transactions</h2>
+
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover">
+            <thead class="thead-dark">
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount (₹)</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>{{ tx.date }}</td>
+                    <td>
+                        {% if tx.transaction_type == 'income' %}
+                            <span class="badge badge-success">Income</span>
+                        {% else %}
+                            <span class="badge badge-danger">Expense</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>₹{{ tx.amount }}</strong></td>
+                    <td>{{ tx.category.name }}</td>
+                    <td>{{ tx.description|default:"—" }}</td>
+                    <td>
+                        {% if tx.receipt %}
+                            <a class="btn btn-sm btn-info" href="{{ tx.receipt.url }}" target="_blank">📎 View</a>
+                        {% else %}
+                            <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="alert alert-info text-center">No transactions found.</div>
+    {% endif %}
+
+    <div class="text-center mt-4">
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Data Log{% endblock %}
+
+{% block content %}
+    <style>
+        .timeline {
+            position: relative;
+            margin: 40px auto;
+            padding: 20px;
+            max-width: 700px;
+            border-left: 3px solid #dee2e6;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            padding-left: 20px;
+        }
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -10px;
+            width: 15px;
+            height: 15px;
+            background: #007bff;
+            border-radius: 50%;
+        }
+        .transaction-income {
+            color: green;
+        }
+        .transaction-expense {
+            color: red;
+        }
+        .timeline-date {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <h2 class="text-center mb-4">📖 Finance Activity Log</h2>
+
+    <div class="timeline">
+        {% for tx in logs %}
+        <div class="timeline-item">
+            <div class="timeline-date">{{ tx.date }}</div>
+            <p class="mb-1">
+                <strong>{{ tx.category.name }}</strong> —
+                {% if tx.transaction_type == 'income' %}
+                    <span class="transaction-income">Received ₹{{ tx.amount }}</span>
+                {% else %}
+                    <span class="transaction-expense">Spent ₹{{ tx.amount }}</span>
+                {% endif %}
+            </p>
+            <small class="text-muted">{{ tx.description }}</small>
+            {% if tx.receipt %}
+                <br><a href="{{ tx.receipt.url }}" target="_blank" class="btn btn-sm btn-outline-primary mt-1">📎 View Receipt</a>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-muted text-center">No transaction records available.</p>
+        {% endfor %}
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+</div>
+{% endblock  %}

@@ -1,0 +1,173 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Data Log{% endblock %}
+
+{% block content %}
+<style>
+    form {
+        margin-bottom: 30px;
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    input[type="file"] {
+        margin-bottom: 10px;
+    }
+
+    button {
+        padding: 10px 20px;
+        border: none;
+        background-color: #007bff;
+        color: white;
+        font-size: 16px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #0056b3;
+    }
+
+    #result {
+        margin-top: 30px;
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 30px;
+        background-color: white;
+    }
+
+    th,
+    td {
+        padding: 10px;
+        text-align: center;
+        border: 1px solid #ccc;
+    }
+
+    h3 {
+        margin-top: 30px;
+        font-size: 20px;
+        color: #333;
+    }
+
+    p.error {
+        color: red;
+        font-weight: bold;
+    }
+</style>
+
+<form id="uploadForm" enctype="multipart/form-data">
+    {% csrf_token %}
+    <h2>📤 Upload Excel File</h2>
+    <input type="file" id="excelFile" name="excel_file" accept=".xls,.xlsx" required>
+    <br>
+    <button type="submit">Upload and Analyze</button>
+    <button id="downloadBtn" style="display:none;">Download Summary</button>
+</form>
+<div id="spinner" style="display: none; text-align: center; margin-top: 20px;">
+    <img src="{% static 'financeapp/images/spinner.gif' %}" alt="Loading..." width="100">
+</div>
+<div id="result" style="display: none;"></div>
+
+
+
+<script>
+document.getElementById('uploadForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    const spinner = document.getElementById('spinner');
+    spinner.style.display = 'block';
+
+    const fileInput = document.getElementById('excelFile');
+    const formData = new FormData();
+    formData.append('excel_file', fileInput.files[0]);
+
+    try {
+        // Step 1: Fetch JSON summary for display
+        const response = await fetch("{% url 'upload-subject' %}", {
+            method: 'POST',
+            body: formData
+        });
+
+        spinner.style.display = 'none';
+
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = '';
+        resultDiv.style.display = 'block';
+
+        const data = await response.json();
+
+        if (data.error) {
+            resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
+            return;
+        }
+
+        for (const subject in data.summary) {
+            const summary = data.summary[subject];
+            const semesters = Object.keys(summary);
+            const headers = new Set();
+
+            semesters.forEach(sem => {
+                Object.keys(summary[sem]).forEach(h => headers.add(h));
+            });
+
+            let table = `<h3>📚 Subject Analysis: ${subject}</h3>`;
+            table += `<table><thead><tr><th>Semester</th>`;
+            headers.forEach(h => table += `<th>${h}</th>`);
+            table += `</tr></thead><tbody>`;
+
+            semesters.forEach(sem => {
+                const isTotal = sem === 'Total';
+                table += `<tr${isTotal ? ' style="font-weight:bold; background:#f0f0f0;"' : ''}><td>${sem}</td>`;
+                headers.forEach(h => {
+                    table += `<td>${summary[sem][h] || 0}</td>`;
+                });
+                table += `</tr>`;
+            });
+
+            table += `</tbody></table>`;
+            resultDiv.innerHTML += table;
+        }
+
+        // Step 2: Show and bind download button
+        const downloadBtn = document.getElementById('downloadBtn');
+        downloadBtn.style.display = "inline-block";
+
+        downloadBtn.onclick = async function () {
+            const downloadFormData = new FormData();
+            downloadFormData.append('excel_file', fileInput.files[0]);
+
+            const downloadResponse = await fetch("{% url 'upload-subject' %}?download=1", {
+                method: 'POST',
+                body: downloadFormData
+            });
+
+            if (downloadResponse.ok) {
+                const blob = await downloadResponse.blob();
+                const url = window.URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = "subject_summary.xlsx";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } else {
+                alert("Failed to download Excel file.");
+            }
+        };
+
+    } catch (error) {
+        spinner.style.display = 'none';
+        console.error('Upload error:', error);
+        document.getElementById('result').innerHTML = `<p class="error">An error occurred during upload.</p>`;
+    }
+});
+</script>
+
+
+{% endblock %}

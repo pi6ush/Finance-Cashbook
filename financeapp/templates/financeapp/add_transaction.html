@@ -1,0 +1,161 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Add Transaction{% endblock %}
+
+{% block content %}
+<style>
+        .form-section {
+            max-width: 650px;
+            margin: 50px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-section h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+        }
+    </style>
+
+
+
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} text-center">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="container">
+        <div class="form-section">
+            <h2>➕ Add Transaction</h2>
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label>Transaction Type:</label>
+                    <select name="transaction_type" id="transaction_type" class="form-control" required>
+    <option value="">Select Type</option>
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+</select>
+                </div>
+
+                <div class="form-group">
+                    <label>Amount (₹):</label>
+                    <input type="number" name="amount" step="0.01" class="form-control" id="amountInput" required>
+                    <div id="amountError" class="text-danger mt-1" style="display:none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Category:</label>
+                    <select name="category" id="category" class="form-control" required>
+                        <option value="">Select Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" data-remaining="{{ cat.remaining_fund }}">
+                            {{ cat.name }} (₹{{ cat.remaining_fund }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Description:</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="Optional"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Date:</label>
+                    <input type="date" name="date" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Upload Receipt:</label>
+                    <input type="file" name="receipt" class="form-control-file">
+                </div>
+
+                <div class="text-center">
+                    <button type="submit" class="btn btn-success" id="submitBtn">💾 Save Transaction</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary ml-2">← Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const transactionType = document.getElementById('transaction_type');
+    const categorySelect = document.getElementById('category');
+
+    function updateCategoryOptions() {
+        const type = transactionType.value;
+
+        Array.from(categorySelect.options).forEach(option => {
+            const remaining = parseFloat(option.dataset.remaining);
+            if (!isNaN(remaining)) {
+                if (type === 'expense' && remaining <= 0) {
+                    option.disabled = true;
+                } else {
+                    option.disabled = false;
+                }
+            }
+        });
+    }
+
+    transactionType.addEventListener('change', updateCategoryOptions);
+});
+</script>   
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+     const amountInput = document.getElementById("amountInput");
+     const categorySelect = document.getElementById("category");  // ✅ fixed here
+     const amountError = document.getElementById("amountError");
+     const submitBtn = document.querySelector('button[type="submit"]');
+     const transactionType = document.querySelector('select[name="transaction_type"]');
+
+  function validateAmount() {
+    const selectedOption = categorySelect.options[categorySelect.selectedIndex];
+    const remainingAttr = selectedOption.dataset.remaining;
+    const amount = parseFloat(amountInput.value || 0);
+    const type = transactionType.value;
+
+    // Don't validate if no category is selected
+    if (!remainingAttr || categorySelect.value === "") {
+        amountError.style.display = "none";
+        submitBtn.disabled = false;
+        return;
+    }
+
+    const remaining = parseFloat(remainingAttr);
+
+    if (type === "expense" && amount > remaining) {
+        amountError.textContent = `❌ Not enough funds. Available: ₹${remaining.toFixed(2)}`;
+        amountError.style.display = "block";
+        submitBtn.disabled = true;
+    } else {
+        amountError.style.display = "none";
+        submitBtn.disabled = false;
+    }
+}
+
+    amountInput.addEventListener("input", validateAmount);
+    categorySelect.addEventListener("change", validateAmount);
+    transactionType.addEventListener("change", validateAmount);
+});
+</script>
+
+
+    <div id="amount-warning" style="color:red; font-weight:bold;"></div>
+
+
+
+{% endblock  %}

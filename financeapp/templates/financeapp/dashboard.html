@@ -1,0 +1,241 @@
+{% extends 'financeapp/base.html' %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #eaf6f6 !important;
+    }
+
+    .dashboard-title {
+        color: #145374;
+        font-weight: 700;
+        font-size: 2.2rem;
+    }
+
+    .summary-box {
+        background: #5446d1;
+        /* border-radius: 16px; */
+        padding: 18px 41px;
+        margin: 3px 21px;
+        box-shadow: 0 8px 20px rgb(0 7 100 / 73%);
+        transition: transform 0.3s ease;
+    }
+
+    .summary-box:hover {
+        transform: translateY(-5px);
+    }
+
+    .summary-box h4 {
+        font-size: 1.1rem;
+        color: #ffffff;
+        margin-bottom: 10px;
+    }
+
+    .summary-box h2 {
+        font-size: 2rem;
+        color: #ffffff;
+        font-weight: bold;
+    }
+
+    .icon-box {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+
+    .income-box .icon-box {
+        color: #00b894;
+    }
+
+    .expense-box .icon-box {
+        color: #d63031;
+    }
+
+    .balance-box .icon-box {
+        color: #0984e3;
+    }
+
+    .chart-section h4 {
+        color: #145374;
+        font-weight: 600;
+    }
+
+    canvas {
+        background-color: #fff;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+</style>
+
+<div class="row text-center justify-content-center">
+    <div class="col-md-4">
+        <div class="summary-box income-box">
+            <div class="icon-box"><img src="{% static 'financeapp/images/income.png' %}" alt="Cash Icon" width="45"
+                    height="45"></div>
+            <h4>Total Income / Fund</h4>
+            <h2>₹{{ income }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-box expense-box">
+            <div class="icon-box">💸</div>
+            <h4>Total Expense</h4>
+            <h2>₹{{ expense }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-box balance-box">
+            <div class="icon-box"><img src="{% static 'financeapp/images/piggy-bank.png' %}" alt="Cash Icon" width="45"
+                    height="45"></div>
+            <h4>Current Balance</h4>
+            <h2>₹{{ balance }}</h2>
+        </div>
+    </div>
+</div>
+<!-- <h4 class="text-center mb-4 d-flex justify-content-center align-items-center" style="gap: 10px;">
+  <img src="{% static 'financeapp/images/report.png' %}" alt="Cash Icon" width="24" height="24">
+  Cashflow Overview
+</h4> -->
+<div class="row" style="margin-top:20px">
+    <div class="col-md-6">
+        <canvas id="cashflowComboChart" height="250"></canvas>
+    </div>
+    <div class="col-md-6">
+        <canvas id="financePieChart" height="250"></canvas>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script>
+    const ctx = document.getElementById('cashflowComboChart').getContext('2d');
+    const cashflowComboChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ months| safe }},
+    datasets: [
+        {
+            type: 'bar',
+            label: 'Inflow (Income)',
+            data: {{ income_data| safe }},
+        backgroundColor: 'rgba(46, 204, 113, 0.6)',
+        borderRadius: 6,
+        barThickness: 30
+                },
+        {
+            type: 'bar',
+            label: 'Outflow (Expense)',
+            data: {{ expense_data| safe }},
+        backgroundColor: 'rgba(231, 76, 60, 0.6)',
+        borderRadius: 6,
+        barThickness: 30
+                },
+        {
+            type: 'line',
+            label: 'Balance',
+            data: {{ income_data| safe }}.map((v, i) => v - {{ expense_data| safe }}[i]),
+        borderColor: '#2980b9',
+        backgroundColor: 'rgba(41, 128, 185, 0.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 5,
+        pointHoverRadius: 7
+                }
+    ]
+        },
+    options: {
+        responsive: true,
+            plugins: {
+            legend: {
+                labels: {
+                    font: { size: 14 },
+                    color: '#333'
+                }
+            },
+            tooltip: {
+                backgroundColor: '#fff',
+                    titleColor: '#000',
+                        bodyColor: '#333',
+                            borderColor: '#ccc',
+                                borderWidth: 1
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#555' },
+                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+            },
+            y: {
+                beginAtZero: true,
+                    ticks: {
+                    color: '#555',
+                        callback: value => '₹' + value.toLocaleString()
+                },
+                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+            }
+        }
+    }
+    });
+   
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script>
+    Chart.register(ChartDataLabels);
+
+    const financeCtx = document.getElementById('financePieChart').getContext('2d');
+
+    const pieChart = new Chart(financeCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Income', 'Expenditure', 'Balance'],
+            datasets: [{
+                data: [{{ income }}, {{ expense }}, {{ balance }}],
+                backgroundColor: ['#2ecc71', '#e74c3c', '#3498db'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: {
+                            size: 14,
+                            weight: 'bold'
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.label}: ₹${context.raw}`;
+                        }
+                    }
+                },
+                datalabels: {
+                    formatter: (value, ctx) => {
+                        const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                        const percent = ((value / total) * 100).toFixed(1);
+                        return `₹${value} (${percent}%)`;
+                    },
+                    color: '#fff',
+                    font: {
+                        weight: 'bold'
+                    }
+                }
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+</script>
+
+
+
+
+{% endblock %}
